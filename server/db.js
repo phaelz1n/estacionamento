@@ -12,7 +12,9 @@ let admins = [
 let drivers = [
     { id: 1, cpf: '12345678900', name: 'João Motorista' },
     { id: 2, cpf: '09876543211', name: 'Maria Silva' },
-    { id: 3, cpf: '11122233344', name: 'Carlos Santos' }
+    { id: 3, cpf: '11122233344', name: 'Carlos Santos' },
+    // Operador do pátio — acesso especial via CPF
+    { id: 0, cpf: '02186809028', name: 'Operador', isOperator: true }
 ];
 
 // ─── Clients ─────────────────────────────────────────────────────────────────
@@ -82,7 +84,10 @@ function removeDriver(id) {
 
 function authenticateDriver(cpf) {
     const clean = cpf.replace(/\D/g, '');
-    return drivers.find(d => d.cpf === clean) || null;
+    const driver = drivers.find(d => d.cpf === clean);
+    if (!driver) return null;
+    // Return isOperator flag so the frontend can activate operator mode
+    return { id: driver.id, cpf: driver.cpf, name: driver.name, isOperator: !!driver.isOperator };
 }
 
 // ─── Client CRUD ─────────────────────────────────────────────────────────────

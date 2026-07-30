@@ -7,6 +7,9 @@ const driverInfo = JSON.parse(driverStr);
 document.getElementById('driverNameDisplay').textContent = driverInfo.name;
 document.getElementById('driverAvatar').textContent = driverInfo.name.charAt(0).toUpperCase();
 
+// ─── Operator mode detection ─────────────────────────────────────────────────
+const IS_OPERATOR = !!driverInfo.isOperator;
+
 function logout() {
     localStorage.removeItem('driver');
     window.location.href = '/login.html';
@@ -201,4 +204,122 @@ btnSair.addEventListener('click', () => {
 });
 
 // ─── Init ────────────────────────────────────────────────────────────────────
-createDriverGrid();
+if (IS_OPERATOR) {
+    // Hide the normal driver form, show operator section
+    document.getElementById('driverForm').style.display = 'none';
+    document.getElementById('parkedBanner').style.display = 'none';
+    document.getElementById('operatorSection').style.display = 'block';
+    initOperatorMode();
+} else {
+    createDriverGrid();
+}
+
+// ─── OPERATOR MODE ───────────────────────────────────────────────────────────
+let opTargetSpot = null; // the spot the operator clicked
+
+function initOperatorMode() {
+    const grid = document.getElementById('operatorGrid');
+    spotDefinitions.forEach(def => {
+        const spot = document.createElement('div');
+        spot.className = `spot spot-${def.type} empty`;
+        spot.id = `op-spot-${def.id}`;
+        spot.setAttribute('data-id', def.id);
+
+        const idLabel = document.createElement('div');
+        idLabel.className = 'spot-id';
+        idLabel.textContent = def.id;
+        spot.appendChild(idLabel);
+
+        // Reserva spots are not clickable
+        if (def.type === 'reserva') {
+            grid.appendChild(spot);
+            return;
+        }
+
+        spot.addEventListener('click', () => {
+            if (spot.classList.contains('occupied')) {
+                // Remove vehicle from this spot
+                if (!confirm(`Remover veículo da vaga ${def.id}?`)) return;
+                socket.emit('vacatePosition', def.id);
+                opShowMessage(`Vaga ${def.id} liberada.`, 'success');
+            } else {
+                // Open modal to add vehicle
+                opTargetSpot = def.id;
+                document.getElementById('opModalSpotLabel').textContent = `Vaga: ${def.id}`;
+                document.getElementById('opVehicleType').value = '';
+                document.getElementById('opLineNumber').value = '';
+                document.getElementById('opModalOverlay').classList.add('open');
+                setTimeout(() => document.getElementById('opLineNumber').focus(), 100);
+            }
+        });
+
+        grid.appendChild(spot);
+    });
+}
+
+function updateOperatorSpot(position, data) {
+    const spot = document.getElementById(`op-spot-${position}`);
+    if (!spot) return;
+    if (data) {
+        spot.classList.add('occupied');
+        spot.classList.remove('empty');
+        spot.setAttribute('data-type', data.vehicleType);
+        spot.querySelectorAll('.line-number').forEach(el => el.remove());
+        const ln = document.createElement('div');
+        ln.className = 'line-number';
+        ln.textContent = data.line;
+        spot.appendChild(ln);
+    } else {
+        spot.classList.remove('occupied');
+        spot.classList.add('empty');
+        spot.removeAttribute('data-type');
+        spot.querySelectorAll('.line-number').forEach(el => el.remove());
+    }
+}
+
+function closeOpModal() {
+    document.getElementById('opModalOverlay').classList.remove('open');
+    opTargetSpot = null;
+}
+
+function confirmOpAdd() {
+    const vehicleType = document.getElementById('opVehicleType').value;
+    const line = document.getElementById('opLineNumber').value.trim().toUpperCase();
+    if (!vehicleType || !line) {
+        alert('Selecione o tipo de veículo e informe a linha.');
+        return;
+    }
+    if (!isValidLine(line)) {
+        alert('Linha inválida! Use apenas os intervalos permitidos:\n401–432 · 101–103 · 201–204 · 301–305 · 801–804');
+        return;
+    }
+    socket.emit('updatePosition', {
+        position: opTargetSpot,
+        line,
+        vehicleType,
+        cpf: driverInfo.cpf
+    });
+    opShowMessage(`Veículo adicionado na vaga ${opTargetSpot} (Linha ${line}).`, 'success');
+    closeOpModal();
+}
+
+function opShowMessage(msg, type) {
+    const el = document.getElementById('opStatusMessage');
+    el.textContent = msg;
+    el.className = `toast show ${type}`;
+    setTimeout(() => { el.className = 'toast'; }, 4000);
+}
+
+// Close modal on overlay click
+document.getElementById('opModalOverlay').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('opModalOverlay')) closeOpModal();
+});
+
+// ─── Operator socket events ───────────────────────────────────────────────────
+if (IS_OPERATOR) {
+    socket.on('initialState', (state) => {
+        Object.keys(state).forEach(pos => updateOperatorSpot(pos, state[pos]));
+    });
+    socket.on('positionUpdated', (data) => updateOperatorSpot(data.position, data));
+    socket.on('positionVacated', (pos) => updateOperatorSpot(pos, null));
+}
