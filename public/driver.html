@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel do Motorista – Gestão de Frota</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* ── Driver-specific overrides ────────────────────────────── */
+        body { background: #f1f5f9; }
+
+        /* Header */
+        .driver-header {
+            background: linear-gradient(135deg, #0f172a, #1e1b4b);
+            padding: 0.875rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+        }
+        .driver-header-brand {
+            display: flex; align-items: center; gap: 0.75rem;
+        }
+        .driver-header-brand .icon {
+            width: 38px; height: 38px;
+            background: linear-gradient(135deg, #8b5cf6, #38bdf8);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem;
+        }
+        .driver-header-brand h1 {
+            color: white; font-size: 1rem; font-weight: 700;
+        }
+        .driver-header-brand p {
+            color: #94a3b8; font-size: 0.75rem;
+        }
+        .driver-header-right {
+            display: flex; align-items: center; gap: 0.75rem;
+        }
+        .driver-avatar {
+            width: 38px; height: 38px;
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: 800; font-size: 1rem;
+        }
+        .driver-name-text {
+            color: white; font-size: 0.875rem; font-weight: 600;
+        }
+        .btn-switch {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #cbd5e1;
+            padding: 0.45rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+            display: flex; align-items: center; gap: 0.4rem;
+        }
+        .btn-switch:hover { background: rgba(239,68,68,0.25); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+
+        /* Main content */
+        .driver-main {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        /* Status card when already parked */
+        .parked-status-card {
+            background: linear-gradient(135deg, #059669, #047857);
+            border-radius: 14px;
+            padding: 1.25rem 1.5rem;
+            color: white;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(5, 150, 105, 0.3);
+            display: none;
+        }
+        .parked-status-card.visible { display: flex; }
+        .parked-status-info h3 { font-size: 0.8rem; opacity: 0.85; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .parked-status-info p { font-size: 1.5rem; font-weight: 800; }
+        .parked-status-info small { font-size: 0.8rem; opacity: 0.8; }
+
+        /* Step cards */
+        .steps-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        @media (max-width: 640px) { .steps-grid { grid-template-columns: 1fr; } }
+
+        .step-card {
+            background: white;
+            border-radius: 14px;
+            padding: 1.25rem;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+            border: 1px solid #e2e8f0;
+        }
+        .step-card.full { grid-column: 1 / -1; }
+        .step-label {
+            display: flex; align-items: center; gap: 0.5rem;
+            margin-bottom: 0.875rem;
+        }
+        .step-number {
+            width: 24px; height: 24px;
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+            border-radius: 50%;
+            color: white; font-size: 0.75rem; font-weight: 800;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .step-label span { font-weight: 700; color: #1e293b; font-size: 0.9rem; }
+
+        select, input[type="text"] {
+            width: 100%; padding: 0.75rem 1rem;
+            background: #f8fafc; border: 1.5px solid #e2e8f0;
+            border-radius: 10px; font-size: 0.95rem;
+            font-family: 'Inter', sans-serif; outline: none;
+            color: #1e293b;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        select:focus, input[type="text"]:focus {
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 3px rgba(139,92,246,0.12);
+            background: white;
+        }
+        select:disabled, input:disabled {
+            opacity: 0.6; cursor: not-allowed;
+        }
+
+        /* Action buttons */
+        .action-bar { display: flex; flex-direction: column; gap: 0.75rem; }
+        .btn-park {
+            width: 100%; padding: 1rem;
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+            color: white; border: none; border-radius: 12px;
+            font-size: 1rem; font-weight: 700; font-family: 'Inter', sans-serif;
+            cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+            box-shadow: 0 4px 16px rgba(139,92,246,0.35);
+        }
+        .btn-park:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(139,92,246,0.45); }
+        .btn-park:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+        .btn-leave {
+            width: 100%; padding: 0.875rem;
+            background: transparent; border: 1.5px solid #ef4444;
+            color: #ef4444; border-radius: 12px;
+            font-size: 0.95rem; font-weight: 700; font-family: 'Inter', sans-serif;
+            cursor: pointer; transition: background 0.2s, color 0.2s;
+            display: none;
+        }
+        .btn-leave:hover { background: #ef4444; color: white; }
+
+        .toast {
+            padding: 0.75rem 1rem; border-radius: 10px;
+            font-size: 0.875rem; font-weight: 600; display: none;
+        }
+        .toast.show { display: block; animation: slideIn 0.2s ease; }
+        .toast.error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); color: #ef4444; }
+        .toast.success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25); color: #059669; }
+        @keyframes slideIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+    </style>
+</head>
+<body>
+    <header class="driver-header">
+        <div class="driver-header-brand">
+            <div class="icon">🚌</div>
+            <div>
+                <h1>Gestão de Frota</h1>
+                <p>Painel do Motorista</p>
+            </div>
+        </div>
+        <div class="driver-header-right">
+            <div class="driver-avatar" id="driverAvatar">?</div>
+            <span class="driver-name-text" id="driverNameDisplay"></span>
+            <button class="btn-switch" onclick="logout()">
+                ⇄ Trocar Usuário
+            </button>
+        </div>
+    </header>
+
+    <main class="driver-main">
+
+        <!-- Parked status banner -->
+        <div class="parked-status-card" id="parkedBanner">
+            <div class="parked-status-info">
+                <h3>✅ Estacionado</h3>
+                <p id="bannerSpot">—</p>
+                <small id="bannerLine">Linha —</small>
+            </div>
+            <div style="font-size: 2.5rem;">🅿</div>
+        </div>
+
+        <form id="driverForm">
+            <div class="steps-grid">
+                <!-- Step 1: Tipo de Veículo -->
+                <div class="step-card">
+                    <div class="step-label">
+                        <div class="step-number">1</div>
+                        <span>Tipo de Veículo</span>
+                    </div>
+                    <select id="vehicleTypeSelect" required>
+                        <option value="" disabled selected>Selecione o tipo...</option>
+                        <option value="onibus">🟣 Ônibus</option>
+                        <option value="micro">🔵 Micro-ônibus</option>
+                        <option value="van">⚪ Van</option>
+                    </select>
+                </div>
+
+                <!-- Step 2: Linha -->
+                <div class="step-card">
+                    <div class="step-label">
+                        <div class="step-number">2</div>
+                        <span>Número da Linha</span>
+                    </div>
+                    <input type="text" id="lineInput" placeholder="Ex: 407, 401..." required>
+                </div>
+
+                <!-- Step 3: Vaga -->
+                <div class="step-card full">
+                    <div class="step-label">
+                        <div class="step-number">3</div>
+                        <span>Toque na sua vaga no mapa</span>
+                    </div>
+                    <input type="hidden" id="positionSelect" required>
+
+                    <div class="map-wrapper">
+                        <div class="lot-layout map-selector interactive-map">
+                            <div class="boundary-text text-top">Final do Estacionamento</div>
+                            <div class="boundary-text text-bottom">Entrada do Estacionamento</div>
+                            <div class="boundary-text text-right">Grade do Gramado</div>
+                            <div class="boundary-text text-left">Entrada dos Ônibus</div>
+                            <div class="border-top"></div>
+                            <div class="border-bottom"></div>
+                            <div class="border-right"></div>
+                            <div class="border-left-top"></div>
+                            <div class="border-left-bottom"></div>
+                            <div class="grid-map" id="driverGrid"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action bar -->
+            <div class="action-bar">
+                <button type="submit" class="btn-park" id="btnEstacionar" disabled>Confirmar Estacionamento</button>
+                <button type="button" class="btn-leave" id="btnSair">🚪 Avisar Saída da Vaga</button>
+                <div class="toast" id="statusMessage"></div>
+            </div>
+        </form>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="shared.js"></script>
+    <script src="driver.js"></script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoramento de Frota – TV</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* ── TV-specific design ──────────────────────────────── */
+        body {
+            background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 60%, #0f172a 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ── Top Bar ────────────────────────────────────────── */
+        .tv-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.875rem 2rem;
+            background: rgba(255,255,255,0.04);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            backdrop-filter: blur(10px);
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .tv-header-left {
+            display: flex; align-items: center; gap: 1.25rem;
+        }
+
+        .tv-brand-icon {
+            width: 48px; height: 48px;
+            background: linear-gradient(135deg, #8b5cf6, #38bdf8);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 20px rgba(139,92,246,0.4);
+            flex-shrink: 0;
+        }
+
+        .tv-brand-text h1 {
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+        .tv-brand-text p {
+            color: #64748b;
+            font-size: 0.75rem;
+            margin-top: 1px;
+        }
+
+        /* QR */
+        .tv-qr-block {
+            display: flex; align-items: center; gap: 0.875rem;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 0.5rem 0.875rem 0.5rem 0.5rem;
+        }
+        #qrcode {
+            background: white;
+            border-radius: 6px;
+            padding: 3px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .tv-qr-block .qr-label {
+            color: #94a3b8;
+            font-size: 0.7rem;
+            font-weight: 600;
+            line-height: 1.4;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .tv-qr-block .qr-label strong { display: block; color: white; font-size: 0.8rem; text-transform: none; letter-spacing: 0; }
+
+        /* Legend */
+        .tv-legend {
+            display: flex; align-items: center; gap: 1.25rem;
+        }
+        .tv-legend-item {
+            display: flex; align-items: center; gap: 0.5rem;
+            color: #94a3b8; font-size: 0.8rem; font-weight: 600;
+        }
+        .tv-legend-dot {
+            width: 14px; height: 14px;
+            border-radius: 4px;
+        }
+
+        /* Clock */
+        .tv-clock {
+            text-align: right;
+        }
+        .tv-clock .time {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: white;
+            letter-spacing: -0.5px;
+            font-variant-numeric: tabular-nums;
+        }
+        .tv-clock .date {
+            font-size: 0.72rem;
+            color: #64748b;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── Parking Area ───────────────────────────────────── */
+        .lot-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem 2.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Dark ambient blobs */
+        .lot-container::before, .lot-container::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.07;
+            pointer-events: none;
+        }
+        .lot-container::before { width: 500px; height: 500px; background: #8b5cf6; top: -100px; left: -100px; }
+        .lot-container::after  { width: 400px; height: 400px; background: #38bdf8; bottom: -100px; right: -100px; }
+
+        /* Lot box — dark glass */
+        .lot-layout {
+            position: relative;
+            width: min(900px, calc(100vw - 5rem));
+            height: min(580px, calc(100vh - 160px));
+            background: rgba(255,255,255,0.03);
+            border: 1.5px solid rgba(255,255,255,0.1);
+            border-left: none;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 24px 80px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        /* Boundary text - adapt to dark */
+        .boundary-text {
+            position: absolute; font-weight: 800; font-size: 0.875rem;
+            letter-spacing: 2px; color: rgba(255,255,255,0.35);
+            text-transform: uppercase;
+        }
+        .text-top    { top: -28px;  left: 50%; transform: translateX(-50%); }
+        .text-bottom { bottom: -28px; left: 50%; transform: translateX(-50%); }
+        .text-right  { right: -36px; top: 50%; transform: translate(50%, -50%) rotate(90deg);  transform-origin: center; white-space: nowrap; }
+        .text-left   { left: -36px;  top: 50%; transform: translate(-50%, -50%) rotate(-90deg); transform-origin: center; white-space: nowrap; }
+
+        /* Borders */
+        .border-top    { position: absolute; top: 0;    left: 5%;  right: 5%; height: 3px; background: linear-gradient(90deg, transparent, #8b5cf6, transparent); }
+        .border-bottom { position: absolute; bottom: 0; left: 5%;  right: 5%; height: 3px; background: rgba(255,255,255,0.2); }
+        .border-right  { position: absolute; top: 5%;   bottom: 5%; right: 0; width: 3px; background: rgba(255,255,255,0.15); }
+        .border-left-top    { position: absolute; top: 10%;    left: 0; width: 3px; height: 35%; background: rgba(255,255,255,0.15); }
+        .border-left-bottom { position: absolute; bottom: 10%; left: 0; width: 3px; height: 35%; background: rgba(255,255,255,0.15); }
+
+        /* ── Spots — dark theme override ───────────────────── */
+        .spot {
+            border-radius: 8px;
+            background: rgba(255,255,255,0.04);
+            border: 1.5px dashed rgba(255,255,255,0.12);
+            color: rgba(255,255,255,0.25);
+            font-size: 1rem;
+            transition: all 0.4s ease;
+        }
+
+        .spot .spot-id {
+            position: absolute; top: 4px; left: 6px;
+            font-size: 0.65rem; opacity: 0.5; color: rgba(255,255,255,0.5);
+            font-weight: 700;
+        }
+
+        .spot.occupied {
+            border-style: solid;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            animation: pulse-in 0.4s ease;
+        }
+        @keyframes pulse-in {
+            from { transform: scale(0.92); opacity: 0.5; }
+            to   { transform: scale(1);   opacity: 1; }
+        }
+
+        .spot[data-type="onibus"] { background: rgba(139,92,246,0.35); border-color: #8b5cf6; box-shadow: 0 0 20px rgba(139,92,246,0.3); }
+        .spot[data-type="micro"]  { background: rgba(56,189,248,0.3);  border-color: #38bdf8; box-shadow: 0 0 20px rgba(56,189,248,0.25); }
+        .spot[data-type="van"]    { background: rgba(148,163,184,0.25); border-color: #94a3b8; box-shadow: 0 0 16px rgba(148,163,184,0.15); }
+
+        .spot.spot-reserva {
+            border-style: dashed;
+            border-color: rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.02);
+        }
+        .spot[data-type="reserva"] { background: rgba(203,213,225,0.12); border-color: #475569; color: #94a3b8; }
+
+        .spot .line-number {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ── Header ─────────────────────────────────────────────────── -->
+    <header class="tv-header">
+        <div class="tv-header-left">
+            <div class="tv-brand-icon">🚌</div>
+            <div class="tv-brand-text">
+                <h1>Gestão de Frota</h1>
+                <p>Monitoramento em Tempo Real</p>
+            </div>
+
+            <div class="tv-qr-block">
+                <div id="qrcode"></div>
+                <div class="qr-label">
+                    <strong>Acesso do Motorista</strong>
+                    Escaneie para entrar
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:2rem;">
+            <div class="tv-legend">
+                <div class="tv-legend-item">
+                    <div class="tv-legend-dot" style="background:#8b5cf6"></div> Ônibus
+                </div>
+                <div class="tv-legend-item">
+                    <div class="tv-legend-dot" style="background:#38bdf8"></div> Micro-ônibus
+                </div>
+                <div class="tv-legend-item">
+                    <div class="tv-legend-dot" style="background:#94a3b8"></div> Van
+                </div>
+            </div>
+
+            <div class="tv-clock">
+                <div class="time" id="timeDisplay">00:00:00</div>
+                <div class="date" id="dateDisplay">—</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ── Parking Map ────────────────────────────────────────────── -->
+    <div class="lot-container">
+        <div class="lot-layout">
+            <div class="boundary-text text-top">Final do Estacionamento</div>
+            <div class="boundary-text text-bottom">Entrada do Estacionamento</div>
+            <div class="boundary-text text-right">Grade do Gramado</div>
+            <div class="boundary-text text-left">Entrada dos Ônibus</div>
+
+            <div class="border-top"></div>
+            <div class="border-bottom"></div>
+            <div class="border-right"></div>
+            <div class="border-left-top"></div>
+            <div class="border-left-bottom"></div>
+
+            <div class="grid-map" id="parkingGrid"></div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="shared.js"></script>
+    <script src="tv.js"></script>
+</body>
+</html>

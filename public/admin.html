@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Admin – Gestão de Frota</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: #f1f5f9; display: flex; min-height: 100vh; color: #1e293b; }
+
+        /* ── Sidebar ─────────────────────────────────────── */
+        .sidebar {
+            width: 240px; min-height: 100vh; flex-shrink: 0;
+            background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 100%);
+            display: flex; flex-direction: column;
+            position: sticky; top: 0; height: 100vh;
+        }
+        .sidebar-brand {
+            padding: 1.5rem 1.25rem 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .sidebar-brand .icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-size: 1.25rem; margin-bottom: 0.6rem;
+        }
+        .sidebar-brand h2 { color: white; font-size: 0.95rem; font-weight: 800; }
+        .sidebar-brand p  { color: #64748b; font-size: 0.75rem; margin-top: 0.1rem; }
+
+        .sidebar-nav { flex: 1; padding: 1rem 0.75rem; display: flex; flex-direction: column; gap: 0.25rem; }
+        .nav-item {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.7rem 0.875rem; border-radius: 10px;
+            color: #94a3b8; font-size: 0.875rem; font-weight: 600;
+            cursor: pointer; transition: background 0.15s, color 0.15s;
+            border: none; background: transparent; width: 100%; text-align: left;
+            font-family: 'Inter', sans-serif;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.06); color: #e2e8f0; }
+        .nav-item.active { background: rgba(245,158,11,0.15); color: #fbbf24; }
+        .nav-item .nav-icon { font-size: 1.1rem; width: 20px; text-align: center; }
+
+        .sidebar-footer {
+            padding: 1rem 0.75rem;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .sidebar-user {
+            display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;
+        }
+        .sidebar-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: 800; font-size: 0.9rem;
+        }
+        .sidebar-user-info p { color: white; font-size: 0.8rem; font-weight: 700; }
+        .sidebar-user-info small { color: #64748b; font-size: 0.7rem; }
+        .btn-logout {
+            width: 100%; padding: 0.6rem; background: transparent;
+            border: 1px solid rgba(255,255,255,0.12); border-radius: 8px;
+            color: #94a3b8; font-size: 0.8rem; font-weight: 600;
+            font-family: 'Inter', sans-serif; cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+        .btn-logout:hover { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+
+        /* ── Main ────────────────────────────────────────── */
+        .main { flex: 1; padding: 2rem; overflow-x: hidden; }
+        .page { display: none; }
+        .page.active { display: block; }
+
+        .page-header { margin-bottom: 1.75rem; }
+        .page-header h1 { font-size: 1.5rem; font-weight: 800; color: #0f172a; }
+        .page-header p  { color: #64748b; font-size: 0.875rem; margin-top: 0.25rem; }
+
+        /* Stats row */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.75rem; }
+        .stat-card {
+            background: white; border-radius: 14px; padding: 1.25rem;
+            border: 1px solid #e2e8f0; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        }
+        .stat-card .label { font-size: 0.75rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; }
+        .stat-card .value { font-size: 2rem; font-weight: 800; color: #0f172a; }
+        .stat-card .sub   { font-size: 0.75rem; color: #64748b; margin-top: 0.2rem; }
+
+        /* Table card */
+        .table-card {
+            background: white; border-radius: 14px;
+            border: 1px solid #e2e8f0; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+        .table-card-header {
+            padding: 1.125rem 1.5rem;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .table-card-header h2 { font-size: 0.95rem; font-weight: 700; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8fafc; padding: 0.75rem 1.5rem; text-align: left; font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+        td { padding: 0.875rem 1.5rem; border-top: 1px solid #f1f5f9; font-size: 0.875rem; color: #334155; }
+        tr:hover td { background: #f8fafc; }
+
+        /* Badges */
+        .badge {
+            display: inline-flex; align-items: center; gap: 0.3rem;
+            padding: 0.25rem 0.625rem; border-radius: 999px;
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+        }
+        .badge-onibus { background: rgba(139,92,246,0.12); color: #7c3aed; }
+        .badge-micro  { background: rgba(56,189,248,0.12); color: #0284c7; }
+        .badge-van    { background: rgba(148,163,184,0.15); color: #475569; }
+
+        /* Forms */
+        .form-card {
+            background: white; border-radius: 14px; padding: 1.5rem;
+            border: 1px solid #e2e8f0; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            margin-bottom: 1rem;
+        }
+        .form-card h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem; }
+        .form-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+        .form-row input, .form-row select {
+            flex: 1; min-width: 160px; padding: 0.7rem 1rem;
+            border: 1.5px solid #e2e8f0; border-radius: 10px;
+            font-size: 0.875rem; font-family: 'Inter', sans-serif;
+            outline: none; color: #1e293b; background: #f8fafc;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-row input:focus, .form-row select:focus {
+            border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,0.12); background: white;
+        }
+
+        /* Buttons */
+        .btn-add {
+            padding: 0.7rem 1.25rem; background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white; border: none; border-radius: 10px;
+            font-size: 0.875rem; font-weight: 700; font-family: 'Inter', sans-serif;
+            cursor: pointer; box-shadow: 0 2px 10px rgba(245,158,11,0.3);
+            transition: transform 0.15s, box-shadow 0.15s;
+            white-space: nowrap;
+        }
+        .btn-add:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(245,158,11,0.4); }
+        .btn-del {
+            padding: 0.35rem 0.75rem; background: transparent;
+            border: 1px solid #fca5a5; color: #ef4444;
+            border-radius: 7px; font-size: 0.75rem; font-weight: 700;
+            font-family: 'Inter', sans-serif; cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .btn-del:hover { background: #ef4444; color: white; border-color: #ef4444; }
+
+        /* Toast */
+        #globalToast {
+            position: fixed; bottom: 1.5rem; right: 1.5rem;
+            background: #1e293b; color: white;
+            padding: 0.875rem 1.25rem; border-radius: 12px;
+            font-size: 0.875rem; font-weight: 600;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+            transform: translateY(80px); opacity: 0;
+            transition: transform 0.3s, opacity 0.3s;
+            z-index: 999;
+        }
+        #globalToast.show { transform: translateY(0); opacity: 1; }
+        #globalToast.success { border-left: 4px solid #10b981; }
+        #globalToast.error   { border-left: 4px solid #ef4444; }
+
+        /* Log table */
+        .log-action {
+            font-family: monospace; font-size: 0.8rem;
+            background: #f1f5f9; padding: 0.2rem 0.5rem; border-radius: 4px; color: #334155;
+        }
+        .empty-state { text-align: center; padding: 3rem; color: #94a3b8; }
+        .empty-state .emoji { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    </style>
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <div class="icon">⚙️</div>
+        <h2>Gestão de Frota</h2>
+        <p>Painel Administrativo</p>
+    </div>
+    <nav class="sidebar-nav">
+        <button class="nav-item active" data-page="dashboard">
+            <span class="nav-icon">📊</span> Dashboard
+        </button>
+        <button class="nav-item" data-page="drivers">
+            <span class="nav-icon">👤</span> Motoristas
+        </button>
+        <button class="nav-item" data-page="clients">
+            <span class="nav-icon">🏢</span> Clientes
+        </button>
+        <button class="nav-item" data-page="lines">
+            <span class="nav-icon">🚌</span> Linhas
+        </button>
+        <button class="nav-item" data-page="logs">
+            <span class="nav-icon">📋</span> Logs
+        </button>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="sidebar-avatar" id="adminAvatar">A</div>
+            <div class="sidebar-user-info">
+                <p id="adminName">Admin</p>
+                <small>Administrador</small>
+            </div>
+        </div>
+        <button class="btn-logout" onclick="adminLogout()">🚪 Sair</button>
+    </div>
+</aside>
+
+<!-- ── Main Content ─────────────────────────────────────────────────────── -->
+<main class="main">
+
+    <!-- Dashboard -->
+    <section class="page active" id="page-dashboard">
+        <div class="page-header">
+            <h1>Dashboard</h1>
+            <p>Visão geral do sistema</p>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="label">Motoristas</div>
+                <div class="value" id="statDrivers">—</div>
+                <div class="sub">cadastrados</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Clientes</div>
+                <div class="value" id="statClients">—</div>
+                <div class="sub">empresas</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Linhas</div>
+                <div class="value" id="statLines">—</div>
+                <div class="sub">cadastradas</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Logs</div>
+                <div class="value" id="statLogs">—</div>
+                <div class="sub">registros</div>
+            </div>
+        </div>
+        <div class="table-card">
+            <div class="table-card-header"><h2>Atividade Recente</h2></div>
+            <table>
+                <thead><tr><th>Ação</th><th>Detalhes</th><th>Data / Hora</th></tr></thead>
+                <tbody id="dashboardLogs"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Motoristas -->
+    <section class="page" id="page-drivers">
+        <div class="page-header">
+            <h1>Motoristas</h1>
+            <p>Cadastre e gerencie os motoristas do sistema</p>
+        </div>
+        <div class="form-card">
+            <h3>➕ Novo Motorista</h3>
+            <div class="form-row">
+                <input type="text" id="newDriverName" placeholder="Nome completo">
+                <input type="text" id="newDriverCpf"  placeholder="CPF (apenas números)">
+                <button class="btn-add" onclick="addDriver()">Adicionar</button>
+            </div>
+        </div>
+        <div class="table-card">
+            <div class="table-card-header"><h2>Motoristas Cadastrados</h2></div>
+            <table>
+                <thead><tr><th>Nome</th><th>CPF</th><th>Ação</th></tr></thead>
+                <tbody id="driversTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Clientes -->
+    <section class="page" id="page-clients">
+        <div class="page-header">
+            <h1>Clientes</h1>
+            <p>Empresas e operadoras de transporte</p>
+        </div>
+        <div class="form-card">
+            <h3>➕ Novo Cliente</h3>
+            <div class="form-row">
+                <input type="text" id="newClientName" placeholder="Nome da empresa">
+                <button class="btn-add" onclick="addClient()">Adicionar</button>
+            </div>
+        </div>
+        <div class="table-card">
+            <div class="table-card-header"><h2>Clientes Cadastrados</h2></div>
+            <table>
+                <thead><tr><th>Nome</th><th>Ação</th></tr></thead>
+                <tbody id="clientsTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Linhas -->
+    <section class="page" id="page-lines">
+        <div class="page-header">
+            <h1>Linhas</h1>
+            <p>Números de linha e veículo padrão por cliente</p>
+        </div>
+        <div class="form-card">
+            <h3>➕ Nova Linha</h3>
+            <div class="form-row">
+                <input type="text" id="newLineNumber" placeholder="Número da linha (ex: 407)">
+                <select id="newLineClient"><option value="">Selecione o cliente...</option></select>
+                <select id="newLineVehicle">
+                    <option value="">Tipo de veículo...</option>
+                    <option value="onibus">Ônibus</option>
+                    <option value="micro">Micro-ônibus</option>
+                    <option value="van">Van</option>
+                </select>
+                <button class="btn-add" onclick="addLine()">Adicionar</button>
+            </div>
+        </div>
+        <div class="table-card">
+            <div class="table-card-header"><h2>Linhas Cadastradas</h2></div>
+            <table>
+                <thead><tr><th>Número</th><th>Cliente</th><th>Veículo</th><th>Ação</th></tr></thead>
+                <tbody id="linesTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Logs -->
+    <section class="page" id="page-logs">
+        <div class="page-header">
+            <h1>Logs</h1>
+            <p>Histórico completo de atividades do sistema</p>
+        </div>
+        <div class="table-card">
+            <div class="table-card-header">
+                <h2>Todos os Registros</h2>
+                <button class="btn-add" onclick="loadLogs()" style="font-size:0.75rem; padding: 0.5rem 1rem;">🔄 Atualizar</button>
+            </div>
+            <table>
+                <thead><tr><th>Ação</th><th>Detalhes</th><th>Data / Hora</th></tr></thead>
+                <tbody id="logsTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<!-- Global toast -->
+<div id="globalToast"></div>
+
+<script>
+// ─── Auth guard ───────────────────────────────────────────────────────────────
+const token = localStorage.getItem('adminToken');
+const adminNameStored = localStorage.getItem('adminName') || 'Admin';
+if (!token) window.location.href = '/admin-login.html';
+
+document.getElementById('adminName').textContent = adminNameStored;
+document.getElementById('adminAvatar').textContent = adminNameStored.charAt(0).toUpperCase();
+
+function adminLogout() {
+    fetch('/api/admin/logout', { method: 'POST', headers: { 'x-admin-token': token } });
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminName');
+    window.location.href = '/admin-login.html';
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+const toastEl = document.getElementById('globalToast');
+let toastTimer;
+function toast(msg, type = 'success') {
+    toastEl.textContent = msg;
+    toastEl.className = `show ${type}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.className = ''; }, 3500);
+}
+
+function apiFetch(url, opts = {}) {
+    return fetch(url, { ...opts, headers: { 'Content-Type': 'application/json', 'x-admin-token': token, ...(opts.headers || {}) } });
+}
+
+function formatDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleString('pt-BR');
+}
+
+function vehicleBadge(type) {
+    const map = { onibus: ['badge-onibus', '🟣 Ônibus'], micro: ['badge-micro', '🔵 Micro'], van: ['badge-van', '⚪ Van'] };
+    const [cls, label] = map[type] || ['', type];
+    return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function actionLabel(action) {
+    const map = {
+        driver_added: 'Motorista adicionado', driver_removed: 'Motorista removido',
+        client_added: 'Cliente adicionado', client_removed: 'Cliente removido',
+        line_added: 'Linha adicionada', line_removed: 'Linha removida',
+        midnight_cleanup: 'Limpeza automática'
+    };
+    return map[action] || action;
+}
+
+function logRow(log) {
+    const details = log.target ? log.target : (log.targetId ? `ID ${log.targetId}` : '—');
+    return `<tr>
+        <td><span class="log-action">${actionLabel(log.action)}</span></td>
+        <td>${details}</td>
+        <td>${formatDate(log.timestamp)}</td>
+    </tr>`;
+}
+
+// ─── Navigation ───────────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const page = btn.dataset.page;
+        document.getElementById(`page-${page}`).classList.add('active');
+        if (page === 'dashboard') loadDashboard();
+        else if (page === 'drivers') loadDrivers();
+        else if (page === 'clients') loadClients();
+        else if (page === 'lines') { loadClients(true); loadLines(); }
+        else if (page === 'logs') loadLogs();
+    });
+});
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+    const [drivers, clients, lines, logs] = await Promise.all([
+        apiFetch('/api/admin/drivers').then(r => r.json()),
+        apiFetch('/api/admin/clients').then(r => r.json()),
+        apiFetch('/api/admin/lines').then(r => r.json()),
+        apiFetch('/api/admin/logs').then(r => r.json()),
+    ]);
+    document.getElementById('statDrivers').textContent = drivers.length;
+    document.getElementById('statClients').textContent = clients.length;
+    document.getElementById('statLines').textContent   = lines.length;
+    document.getElementById('statLogs').textContent    = logs.length;
+
+    const tbody = document.getElementById('dashboardLogs');
+    const recent = logs.slice(0, 8);
+    tbody.innerHTML = recent.length ? recent.map(logRow).join('') : '<tr><td colspan="3" class="empty-state"><div class="emoji">📭</div><div>Nenhuma atividade</div></td></tr>';
+}
+
+// ─── Drivers ─────────────────────────────────────────────────────────────────
+async function loadDrivers() {
+    const drivers = await apiFetch('/api/admin/drivers').then(r => r.json());
+    const tbody = document.getElementById('driversTable');
+    tbody.innerHTML = drivers.length
+        ? drivers.map(d => `<tr>
+            <td>${d.name}</td>
+            <td>${d.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')}</td>
+            <td><button class="btn-del" onclick="deleteDriver(${d.id})">Remover</button></td>
+          </tr>`).join('')
+        : '<tr><td colspan="3" class="empty-state">Nenhum motorista cadastrado.</td></tr>';
+}
+
+async function addDriver() {
+    const name = document.getElementById('newDriverName').value.trim();
+    const cpf  = document.getElementById('newDriverCpf').value.trim();
+    if (!name || !cpf) { toast('Preencha nome e CPF.', 'error'); return; }
+    const res = await apiFetch('/api/admin/drivers', { method: 'POST', body: JSON.stringify({ name, cpf }) });
+    const data = await res.json();
+    if (res.ok) { toast('Motorista adicionado!'); document.getElementById('newDriverName').value = ''; document.getElementById('newDriverCpf').value = ''; loadDrivers(); }
+    else toast(data.error, 'error');
+}
+
+async function deleteDriver(id) {
+    if (!confirm('Remover este motorista?')) return;
+    await apiFetch(`/api/admin/drivers/${id}`, { method: 'DELETE' });
+    toast('Motorista removido.');
+    loadDrivers();
+}
+
+// ─── Clients ──────────────────────────────────────────────────────────────────
+async function loadClients(forSelect = false) {
+    const clients = await apiFetch('/api/admin/clients').then(r => r.json());
+    if (forSelect) {
+        const sel = document.getElementById('newLineClient');
+        sel.innerHTML = '<option value="">Selecione o cliente...</option>' +
+            clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        return;
+    }
+    const tbody = document.getElementById('clientsTable');
+    tbody.innerHTML = clients.length
+        ? clients.map(c => `<tr>
+            <td>${c.name}</td>
+            <td><button class="btn-del" onclick="deleteClient(${c.id})">Remover</button></td>
+          </tr>`).join('')
+        : '<tr><td colspan="2" class="empty-state">Nenhum cliente cadastrado.</td></tr>';
+}
+
+async function addClient() {
+    const name = document.getElementById('newClientName').value.trim();
+    if (!name) { toast('Informe o nome do cliente.', 'error'); return; }
+    const res = await apiFetch('/api/admin/clients', { method: 'POST', body: JSON.stringify({ name }) });
+    const data = await res.json();
+    if (res.ok) { toast('Cliente adicionado!'); document.getElementById('newClientName').value = ''; loadClients(); }
+    else toast(data.error, 'error');
+}
+
+async function deleteClient(id) {
+    if (!confirm('Remover este cliente?')) return;
+    await apiFetch(`/api/admin/clients/${id}`, { method: 'DELETE' });
+    toast('Cliente removido.');
+    loadClients();
+}
+
+// ─── Lines ────────────────────────────────────────────────────────────────────
+async function loadLines() {
+    const lines = await apiFetch('/api/admin/lines').then(r => r.json());
+    const tbody = document.getElementById('linesTable');
+    tbody.innerHTML = lines.length
+        ? lines.map(l => `<tr>
+            <td><strong>${l.number}</strong></td>
+            <td>${l.clientName}</td>
+            <td>${vehicleBadge(l.vehicleType)}</td>
+            <td><button class="btn-del" onclick="deleteLine(${l.id})">Remover</button></td>
+          </tr>`).join('')
+        : '<tr><td colspan="4" class="empty-state">Nenhuma linha cadastrada.</td></tr>';
+}
+
+async function addLine() {
+    const number      = document.getElementById('newLineNumber').value.trim();
+    const clientId    = document.getElementById('newLineClient').value;
+    const vehicleType = document.getElementById('newLineVehicle').value;
+    if (!number || !clientId || !vehicleType) { toast('Preencha todos os campos da linha.', 'error'); return; }
+    const res = await apiFetch('/api/admin/lines', { method: 'POST', body: JSON.stringify({ number, clientId, vehicleType }) });
+    const data = await res.json();
+    if (res.ok) { toast('Linha adicionada!'); document.getElementById('newLineNumber').value = ''; loadLines(); }
+    else toast(data.error, 'error');
+}
+
+async function deleteLine(id) {
+    if (!confirm('Remover esta linha?')) return;
+    await apiFetch(`/api/admin/lines/${id}`, { method: 'DELETE' });
+    toast('Linha removida.');
+    loadLines();
+}
+
+// ─── Logs ─────────────────────────────────────────────────────────────────────
+async function loadLogs() {
+    const logs = await apiFetch('/api/admin/logs').then(r => r.json());
+    const tbody = document.getElementById('logsTable');
+    tbody.innerHTML = logs.length
+        ? logs.map(logRow).join('')
+        : '<tr><td colspan="3" class="empty-state"><div class="emoji">📭</div><div>Nenhuma atividade registrada.</div></td></tr>';
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+loadDashboard();
+</script>
+</body>
+</html>
