@@ -1,4 +1,4 @@
-const socket = io();
+// Firebase SDK handles realtime updates
 
 const parkingGrid = document.getElementById('parkingGrid');
 const timeDisplay = document.getElementById('timeDisplay');
@@ -57,19 +57,17 @@ new QRCode(document.getElementById("qrcode"), {
     height: 64,
 });
 
-socket.on('initialState', (state) => {
-    Object.keys(state).forEach(position => {
-        updateSpot(position, state[position]);
+// Initialize Firebase listener
+setTimeout(() => {
+    const parkingRef = window.firebaseRef(window.firebaseDb, 'parkingState');
+    window.firebaseOnValue(parkingRef, (snapshot) => {
+        const state = snapshot.val() || {};
+        // Clear all spots first
+        spotDefinitions.forEach(def => {
+            updateSpot(def.id, state[def.id] || null);
+        });
     });
-});
-
-socket.on('positionUpdated', (data) => {
-    updateSpot(data.position, data);
-});
-
-socket.on('positionVacated', (position) => {
-    updateSpot(position, null);
-});
+}, 500);
 
 const dateDisplay = document.getElementById('dateDisplay');
 setInterval(() => {

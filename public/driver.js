@@ -18,7 +18,7 @@ function logout() {
 }
 
 // ─── Socket ──────────────────────────────────────────────────────────────────
-const socket = io();
+// Firebase SDK handles realtime updates
 
 // ─── DOM refs ────────────────────────────────────────────────────────────────
 const vehicleTypeSelect = document.getElementById('vehicleTypeSelect');
@@ -137,33 +137,50 @@ function updateDriverSpot(position, data) {
 }
 
 // ─── Socket events ───────────────────────────────────────────────────────────
-socket.on('initialState', (state) => {
-    document.querySelectorAll('.interactive-map .spot').forEach(s => {
-        s.classList.remove('occupied', 'occupied-by-other');
-        s.removeAttribute('data-type');
-        s.querySelectorAll('.line-number').forEach(el => el.remove());
+// ─── Firebase events ─────────────────────────────────────────────────────────
+setTimeout(() => {
+    const parkingRef = window.firebaseRef(window.firebaseDb, 'parkingState');
+    window.firebaseOnValue(parkingRef, (snapshot) => {
+        const state = snapshot.val() || {};
+        
+        // Reset driver grid
+        if (!IS_OPERATOR) {
+            document.querySelectorAll('.interactive-map .spot').forEach(s => {
+                s.classList.remove('occupied', 'occupied-by-other');
+                s.removeAttribute('data-type');
+                s.querySelectorAll('.line-number').forEach(el => el.remove());
+            });
+        }
+
+        let myPos = null;
+        Object.keys(state).forEach(pos => {
+            if (IS_OPERATOR) {
+                updateOperatorSpot(pos, state[pos]);
+            } else {
+                updateDriverSpot(pos, state[pos]);
+                if (state[pos] && state[pos].cpf === driverInfo.cpf) myPos = pos;
+            }
+        });
+
+        // Clear spots that are in DOM but no longer in state
+        if (IS_OPERATOR) {
+            spotDefinitions.forEach(def => {
+                if (!state[def.id]) updateOperatorSpot(def.id, null);
+            });
+        }
+
+        if (myPos && !IS_OPERATOR) {
+            currentPosition = myPos;
+            vehicleTypeSelect.value = state[myPos].vehicleType;
+            lineInput.value = state[myPos].line;
+            positionSelect.value = myPos;
+            const mySpot = document.getElementById(`driver-spot-${myPos}`);
+            if (mySpot) mySpot.classList.add('selected');
+            setParkedUI(true, myPos, state[myPos]);
+            showMessage(`Você está na vaga ${myPos}.`, 'success');
+        }
     });
-
-    let myPos = null;
-    Object.keys(state).forEach(pos => {
-        updateDriverSpot(pos, state[pos]);
-        if (state[pos] && state[pos].cpf === driverInfo.cpf) myPos = pos;
-    });
-
-    if (myPos) {
-        currentPosition = myPos;
-        vehicleTypeSelect.value = state[myPos].vehicleType;
-        lineInput.value = state[myPos].line;
-        positionSelect.value = myPos;
-        const mySpot = document.getElementById(`driver-spot-${myPos}`);
-        if (mySpot) mySpot.classList.add('selected');
-        setParkedUI(true, myPos, state[myPos]);
-        showMessage(`Você já está na vaga ${myPos}.`, 'success');
-    }
-});
-
-socket.on('positionUpdated', (data) => { updateDriverSpot(data.position, data); });
-socket.on('positionVacated', (pos) => { updateDriverSpot(pos, null); });
+}, 500);
 
 // ─── Form submit ─────────────────────────────────────────────────────────────
 form.addEventListener('submit', (e) => {
@@ -181,7 +198,9 @@ form.addEventListener('submit', (e) => {
         return;
     }
 
-    socket.emit('updatePosition', { position, line, vehicleType, cpf: driverInfo.cpf });
+    window.firebaseSet(window.firebaseRef(window.firebaseDb, 'parkingState/' + position), {
+        line, vehicleType, cpf: driverInfo.cpf
+    });
     currentPosition = position;
 
     // Immediately stamp the line number on own spot
@@ -194,7 +213,7 @@ form.addEventListener('submit', (e) => {
 // ─── Leave ───────────────────────────────────────────────────────────────────
 btnSair.addEventListener('click', () => {
     if (!currentPosition) return;
-    socket.emit('vacatePosition', currentPosition);
+    window.firebaseRemove(window.firebaseRef(window.firebaseDb, 'parkingState/' + currentPosition));
     const spot = document.getElementById(`driver-spot-${currentPosition}`);
     if (spot) spot.classList.remove('selected');
     currentPosition = null;
@@ -242,7 +261,7 @@ function initOperatorMode() {
             if (spot.classList.contains('occupied')) {
                 // Remove vehicle from this spot
                 if (!confirm(`Remover veículo da vaga ${def.id}?`)) return;
-                socket.emit('vacatePosition', def.id);
+                window.firebaseRemove(window.firebaseRef(window.firebaseDb, 'parkingState/' + def.id));
                 opShowMessage(`Vaga ${def.id} liberada.`, 'success');
             } else {
                 // Open modal to add vehicle
@@ -295,8 +314,7 @@ function confirmOpAdd() {
         alert('Linha inválida! Use apenas os intervalos permitidos:\n401–432 · 101–103 · 201–204 · 301–305 · 801–804');
         return;
     }
-    socket.emit('updatePosition', {
-        position: opTargetSpot,
+    window.firebaseSet(window.firebaseRef(window.firebaseDb, 'parkingState/' + opTargetSpot), {
         line,
         vehicleType,
         cpf: driverInfo.cpf
@@ -317,11 +335,4 @@ document.getElementById('opModalOverlay').addEventListener('click', (e) => {
     if (e.target === document.getElementById('opModalOverlay')) closeOpModal();
 });
 
-// ─── Operator socket events ───────────────────────────────────────────────────
-if (IS_OPERATOR) {
-    socket.on('initialState', (state) => {
-        Object.keys(state).forEach(pos => updateOperatorSpot(pos, state[pos]));
-    });
-    socket.on('positionUpdated', (data) => updateOperatorSpot(data.position, data));
-    socket.on('positionVacated', (pos) => updateOperatorSpot(pos, null));
-}
+// Operator updates are now handled by the main Firebase listener above
