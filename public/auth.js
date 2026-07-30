@@ -34,6 +34,10 @@ loginForm.addEventListener('submit', async (e) => {
 
         if (res.ok) {
             localStorage.setItem('driver', JSON.stringify(data.driver));
+            if (data.adminToken) {
+                localStorage.setItem('adminToken', data.adminToken);
+                localStorage.setItem('adminName', data.driver.name);
+            }
             showMessage('Bem-vindo! Redirecionando...', 'success');
             setTimeout(() => { window.location.href = '/driver.html'; }, 800);
         } else {

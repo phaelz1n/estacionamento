@@ -12,6 +12,8 @@ const IS_OPERATOR = !!driverInfo.isOperator;
 
 function logout() {
     localStorage.removeItem('driver');
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminName');
     window.location.href = '/login.html';
 }
 

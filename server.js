@@ -30,7 +30,12 @@ app.post('/api/login', (req, res) => {
     if (!cpf) return res.status(400).json({ error: 'CPF é obrigatório.' });
     const driver = db.authenticateDriver(cpf);
     if (driver) {
-        res.json({ success: true, driver });
+        let adminToken = null;
+        if (driver.isOperator) {
+            adminToken = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            adminSessions.add(adminToken);
+        }
+        res.json({ success: true, driver, adminToken });
     } else {
         res.status(401).json({ error: 'CPF não encontrado.' });
     }
