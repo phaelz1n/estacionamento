@@ -243,26 +243,37 @@ select:focus, input:focus { border-color: var(--color-onibus); }
 
 .map-selector {
     transform-origin: top center;
+    flex-shrink: 0;
 }
 
-/* Mobile (up to 480px) */
+/* Mobile (up to 480px) — scrollable map */
 @media (max-width: 480px) {
-    .map-selector { transform: scale(0.35); margin-bottom: -422px; }
+    .map-wrapper {
+        overflow-x: auto;
+        overflow-y: hidden;
+        justify-content: flex-start;
+        -webkit-overflow-scrolling: touch;
+    }
+    .map-selector {
+        transform: scale(0.48);
+        transform-origin: top left;
+        margin-bottom: -338px;
+    }
 }
 
 /* Large Phone / Small Tablet (481px to 768px) */
 @media (min-width: 481px) and (max-width: 768px) {
-    .map-selector { transform: scale(0.5); margin-bottom: -325px; }
+    .map-selector { transform: scale(0.5); transform-origin: top center; margin-bottom: -325px; }
 }
 
 /* Tablet / Small Laptop (769px to 1024px) */
 @media (min-width: 769px) and (max-width: 1024px) {
-    .map-selector { transform: scale(0.75); margin-bottom: -162px; }
+    .map-selector { transform: scale(0.75); transform-origin: top center; margin-bottom: -162px; }
 }
 
 /* Desktop / Notebook (>1024px) */
 @media (min-width: 1025px) {
-    .map-selector { transform: scale(1); margin-bottom: 0; }
+    .map-selector { transform: scale(1); transform-origin: top center; margin-bottom: 0; }
 }
 
 /* Legend for TV */

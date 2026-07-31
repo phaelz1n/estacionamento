@@ -240,6 +240,18 @@
         .toast.error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); color: #ef4444; }
         .toast.success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25); color: #059669; }
         @keyframes slideIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+
+        /* ── Mobile header ────────────────────────────────────── */
+        @media (max-width: 600px) {
+            .driver-header { padding: 0.6rem 1rem; }
+            .driver-header-brand h1 { font-size: 0.85rem; }
+            .driver-header-brand p  { display: none; }
+            .driver-header-logo { height: 28px; }
+            .driver-name-text { display: none; }
+            .btn-switch { font-size: 0.72rem; padding: 0.35rem 0.65rem; }
+            .driver-main { padding: 1rem; }
+            .steps-grid { gap: 0.75rem; }
+        }
     </style>
 </head>
 <body>
