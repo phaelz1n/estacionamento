@@ -10,6 +10,15 @@ document.getElementById('driverAvatar').textContent = driverInfo.name.charAt(0).
 // ─── Operator mode detection ─────────────────────────────────────────────────
 const IS_OPERATOR = !!driverInfo.isOperator;
 
+// ─── Log helper ──────────────────────────────────────────────────────────────
+function logEvent(payload) {
+    fetch('/api/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    }).catch(() => {}); // fire-and-forget
+}
+
 function logout() {
     localStorage.removeItem('driver');
     localStorage.removeItem('adminToken');
@@ -203,6 +212,8 @@ form.addEventListener('submit', (e) => {
     });
     currentPosition = position;
 
+    logEvent({ action: 'driver_parked', name: driverInfo.name, cpf: driverInfo.cpf, line, position, vehicleType });
+
     // Immediately stamp the line number on own spot
     updateDriverSpot(position, { line, vehicleType, cpf: driverInfo.cpf });
 
@@ -213,6 +224,7 @@ form.addEventListener('submit', (e) => {
 // ─── Leave ───────────────────────────────────────────────────────────────────
 btnSair.addEventListener('click', () => {
     if (!currentPosition) return;
+    logEvent({ action: 'driver_left', name: driverInfo.name, cpf: driverInfo.cpf, position: currentPosition });
     window.firebaseRemove(window.firebaseRef(window.firebaseDb, 'parkingState/' + currentPosition));
     const spot = document.getElementById(`driver-spot-${currentPosition}`);
     if (spot) spot.classList.remove('selected');
@@ -261,6 +273,7 @@ function initOperatorMode() {
             if (spot.classList.contains('occupied')) {
                 // Remove vehicle from this spot
                 if (!confirm(`Remover veículo da vaga ${def.id}?`)) return;
+                logEvent({ action: 'operator_vacated', operatorName: driverInfo.name, position: def.id });
                 window.firebaseRemove(window.firebaseRef(window.firebaseDb, 'parkingState/' + def.id));
                 opShowMessage(`Vaga ${def.id} liberada.`, 'success');
             } else {
@@ -319,6 +332,7 @@ function confirmOpAdd() {
         vehicleType,
         cpf: driverInfo.cpf
     });
+    logEvent({ action: 'operator_parked', operatorName: driverInfo.name, line, position: opTargetSpot, vehicleType });
     opShowMessage(`Veículo adicionado na vaga ${opTargetSpot} (Linha ${line}).`, 'success');
     closeOpModal();
 }

@@ -38,6 +38,16 @@ loginForm.addEventListener('submit', async (e) => {
                 localStorage.setItem('adminToken', data.adminToken);
                 localStorage.setItem('adminName', data.driver.name);
             }
+            // Log the login event
+            fetch('/api/log', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: data.driver.isOperator ? 'operator_login' : 'driver_login',
+                    name: data.driver.name,
+                    cpf: data.driver.cpf
+                })
+            });
             showMessage('Bem-vindo! Redirecionando...', 'success');
             setTimeout(() => { window.location.href = '/driver.html'; }, 800);
         } else {

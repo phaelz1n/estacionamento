@@ -113,6 +113,14 @@ app.delete('/api/admin/lines/:id', requireAdmin, async (req, res) => {
     res.json({ success: true });
 });
 
+// ─── Public log ingestion (used by driver frontend) ──────────────────────────
+app.post('/api/log', async (req, res) => {
+    const { action, ...rest } = req.body;
+    if (!action) return res.status(400).json({ error: 'action é obrigatório.' });
+    await db.addLog({ action, ...rest });
+    res.json({ success: true });
+});
+
 // ─── Logs ─────────────────────────────────────────────────────────────────────
 app.get('/api/admin/logs', requireAdmin, async (req, res) => {
     res.json(await db.getLogs());

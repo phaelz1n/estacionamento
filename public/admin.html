@@ -173,6 +173,19 @@
         }
         .empty-state { text-align: center; padding: 3rem; color: #94a3b8; }
         .empty-state .emoji { font-size: 2.5rem; margin-bottom: 0.5rem; }
+
+        /* Log category badges */
+        .log-cat {
+            display: inline-flex; align-items: center; gap: 0.3rem;
+            padding: 0.2rem 0.6rem; border-radius: 999px;
+            font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+        .log-cat-login    { background: rgba(99,102,241,0.12);  color: #4f46e5; }
+        .log-cat-parked   { background: rgba(16,185,129,0.12);  color: #059669; }
+        .log-cat-left     { background: rgba(239,68,68,0.12);   color: #dc2626; }
+        .log-cat-crud     { background: rgba(245,158,11,0.12);  color: #d97706; }
+        .log-cat-system   { background: rgba(100,116,139,0.12); color: #475569; }
     </style>
 </head>
 <body>
@@ -247,7 +260,7 @@
         <div class="table-card">
             <div class="table-card-header"><h2>Atividade Recente</h2></div>
             <table>
-                <thead><tr><th>Ação</th><th>Detalhes</th><th>Data / Hora</th></tr></thead>
+                <thead><tr><th>Tipo</th><th>Ação</th><th>Detalhes</th><th>Data / Hora</th></tr></thead>
                 <tbody id="dashboardLogs"></tbody>
             </table>
         </div>
@@ -339,7 +352,7 @@
                 <button class="btn-add" onclick="loadLogs()" style="font-size:0.75rem; padding: 0.5rem 1rem;">🔄 Atualizar</button>
             </div>
             <table>
-                <thead><tr><th>Ação</th><th>Detalhes</th><th>Data / Hora</th></tr></thead>
+                <thead><tr><th>Tipo</th><th>Ação</th><th>Detalhes</th><th>Data / Hora</th></tr></thead>
                 <tbody id="logsTable"></tbody>
             </table>
         </div>
@@ -394,19 +407,77 @@ function vehicleBadge(type) {
 
 function actionLabel(action) {
     const map = {
-        driver_added: 'Motorista adicionado', driver_removed: 'Motorista removido',
-        client_added: 'Cliente adicionado', client_removed: 'Cliente removido',
-        line_added: 'Linha adicionada', line_removed: 'Linha removida',
-        midnight_cleanup: 'Limpeza automática'
+        // Login
+        driver_login:    'Login de motorista',
+        operator_login:  'Login de operador',
+        // Parking
+        driver_parked:   'Motorista estacionou',
+        driver_left:     'Motorista saiu',
+        operator_parked: 'Operador adicionou veículo',
+        operator_vacated:'Operador liberou vaga',
+        // CRUD
+        driver_added:    'Motorista cadastrado',
+        driver_removed:  'Motorista removido',
+        client_added:    'Cliente cadastrado',
+        client_removed:  'Cliente removido',
+        line_added:      'Linha cadastrada',
+        line_removed:    'Linha removida',
+        // System
+        parking_reset:   'Reset automático',
+        midnight_cleanup:'Limpeza automática',
     };
     return map[action] || action;
 }
 
+function logCategory(action) {
+    if (action === 'driver_login' || action === 'operator_login')
+        return ['log-cat log-cat-login', '🔑 Login'];
+    if (action === 'driver_parked' || action === 'operator_parked')
+        return ['log-cat log-cat-parked', '🟢 Entrada'];
+    if (action === 'driver_left' || action === 'operator_vacated')
+        return ['log-cat log-cat-left', '🔴 Saída'];
+    if (action.includes('_added') || action.includes('_removed'))
+        return ['log-cat log-cat-crud', '✏️ Cadastro'];
+    return ['log-cat log-cat-system', '⚙️ Sistema'];
+}
+
+function formatCpf(cpf) {
+    if (!cpf) return '';
+    const c = String(cpf).replace(/\D/g, '');
+    return c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+}
+
+function logDetails(log) {
+    switch (log.action) {
+        case 'driver_login':
+            return `${log.name} <span style="color:#94a3b8;font-size:0.8em">${formatCpf(log.cpf)}</span>`;
+        case 'operator_login':
+            return `${log.name} <span style="color:#94a3b8;font-size:0.8em">(operador)</span>`;
+        case 'driver_parked':
+            return `<strong>${log.name}</strong> · Linha <strong>${log.line}</strong> · Vaga <strong>${log.position}</strong> · ${vehicleBadge(log.vehicleType)}`;
+        case 'driver_left':
+            return `<strong>${log.name}</strong> · liberou vaga <strong>${log.position}</strong>`;
+        case 'operator_parked':
+            return `<strong>${log.operatorName}</strong> (op.) · Linha <strong>${log.line}</strong> · Vaga <strong>${log.position}</strong> · ${vehicleBadge(log.vehicleType)}`;
+        case 'operator_vacated':
+            return `<strong>${log.operatorName}</strong> (op.) · liberou vaga <strong>${log.position}</strong>`;
+        case 'driver_added':   return `${log.target} <span style="color:#94a3b8;font-size:0.8em">${formatCpf(log.cpf)}</span>`;
+        case 'driver_removed': return `ID ${log.targetId}`;
+        case 'client_added':   return log.target;
+        case 'client_removed': return `ID ${log.targetId}`;
+        case 'line_added':     return `Linha ${log.target}`;
+        case 'line_removed':   return `ID ${log.targetId}`;
+        case 'parking_reset':  return 'Todas as vagas liberadas (cron)';
+        default: return log.target || log.targetId ? (log.target || `ID ${log.targetId}`) : '—';
+    }
+}
+
 function logRow(log) {
-    const details = log.target ? log.target : (log.targetId ? `ID ${log.targetId}` : '—');
+    const [catCls, catLabel] = logCategory(log.action);
     return `<tr>
+        <td><span class="${catCls}">${catLabel}</span></td>
         <td><span class="log-action">${actionLabel(log.action)}</span></td>
-        <td>${details}</td>
+        <td>${logDetails(log)}</td>
         <td>${formatDate(log.timestamp)}</td>
     </tr>`;
 }
