@@ -224,6 +224,8 @@
             color: white;
             text-shadow: 0 1px 4px rgba(0,0,0,0.5);
         }
+        /* Hide left boundary text in TV since QR panel occupies that side */
+        .lot-container .text-left { display: none; }
     </style>
 </head>
 <body>
@@ -271,7 +273,7 @@
 
         <div class="lot-layout">
             <div class="boundary-text text-top">Final do Estacionamento</div>
-            <div class="boundary-text text-bottom">Entrada do Estacionamento</div>
+            <div class="boundary-text text-bottom">Cancelas</div>
             <div class="boundary-text text-right">Grade do Gramado</div>
             <div class="boundary-text text-left">Entrada dos Ônibus</div>
 
