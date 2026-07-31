@@ -369,7 +369,7 @@
 // ─── Auth guard ───────────────────────────────────────────────────────────────
 const token = localStorage.getItem('adminToken');
 const adminNameStored = localStorage.getItem('adminName') || 'Admin';
-if (!token) window.location.href = '/admin-login.html';
+if (!token) window.location.href = '/login.html';
 
 document.getElementById('adminName').textContent = adminNameStored;
 document.getElementById('adminAvatar').textContent = adminNameStored.charAt(0).toUpperCase();
@@ -378,7 +378,7 @@ function adminLogout() {
     fetch('/api/admin/logout', { method: 'POST', headers: { 'x-admin-token': token } });
     localStorage.removeItem('adminToken');
     localStorage.removeItem('adminName');
-    window.location.href = '/admin-login.html';
+    window.location.href = '/login.html';
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
