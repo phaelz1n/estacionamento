@@ -17,14 +17,17 @@
             position: sticky; top: 0; height: 100vh;
         }
         .sidebar-brand {
-            padding: 1.5rem 1.25rem 1rem;
+            padding: 1.25rem 1.25rem 1rem;
             border-bottom: 1px solid rgba(255,255,255,0.08);
         }
-        .sidebar-brand .icon {
-            width: 40px; height: 40px;
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            border-radius: 10px; display: flex; align-items: center; justify-content: center;
-            font-size: 1.25rem; margin-bottom: 0.6rem;
+        .sidebar-brand-logo {
+            width: 140px;
+            height: auto;
+            background: white;
+            border-radius: 10px;
+            padding: 6px 12px;
+            display: block;
+            margin-bottom: 0.5rem;
         }
         .sidebar-brand h2 { color: white; font-size: 0.95rem; font-weight: 800; }
         .sidebar-brand p  { color: #64748b; font-size: 0.75rem; margin-top: 0.1rem; }
@@ -193,8 +196,7 @@
 <!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
 <aside class="sidebar">
     <div class="sidebar-brand">
-        <div class="icon">⚙️</div>
-        <h2>Trans Pinho</h2>
+        <img src="/logo.png" alt="Trans Pinho" class="sidebar-brand-logo">
         <p>Painel Administrativo</p>
     </div>
     <nav class="sidebar-nav">

@@ -53,8 +53,8 @@ function updateSpot(position, data) {
 const loginUrl = window.location.origin + '/login.html';
 new QRCode(document.getElementById("qrcode"), {
     text: loginUrl,
-    width: 64,
-    height: 64,
+    width: 180,
+    height: 180,
 });
 
 // Initialize Firebase listener
