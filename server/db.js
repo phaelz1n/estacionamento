@@ -36,6 +36,20 @@ async function ensureSeed() {
 }
 ensureSeed();
 
+// ─── Admin Sessions (Firebase-backed for Vercel serverless) ─────────────────────
+async function addSession(token) {
+    await fbPut(`sessions/${token.replace(/\./g, '_')}`, { createdAt: new Date().toISOString() });
+}
+
+async function hasSession(token) {
+    const s = await fbGet(`sessions/${token.replace(/\./g, '_')}`);
+    return !!s;
+}
+
+async function removeSession(token) {
+    await fbDelete(`sessions/${token.replace(/\./g, '_')}`);
+}
+
 // ─── Admins ──────────────────────────────────────────────────────────────────
 async function authenticateAdmin(username, password) {
     const admins = await fbGet('admins') || {};
@@ -142,6 +156,7 @@ async function resetParkingState() {
 
 module.exports = {
     authenticateAdmin,
+    addSession, hasSession, removeSession,
     getDrivers, addDriver, removeDriver, authenticateDriver,
     getClients, addClient, removeClient,
     getLines, addLine, removeLine,

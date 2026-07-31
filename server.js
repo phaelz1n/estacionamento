@@ -5,13 +5,14 @@ const db = require('./server/db');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// ─── Simple admin session store ───────────────────────────────────────────────
-const adminSessions = new Set();
-
+// ─── Admin session helpers (Firebase-backed — works across Vercel instances) ────
 function requireAdmin(req, res, next) {
     const token = req.headers['x-admin-token'];
-    if (token && adminSessions.has(token)) return next();
-    res.status(401).json({ error: 'Não autorizado.' });
+    if (!token) return res.status(401).json({ error: 'Não autorizado.' });
+    db.hasSession(token).then(valid => {
+        if (valid) return next();
+        res.status(401).json({ error: 'Não autorizado.' });
+    }).catch(() => res.status(401).json({ error: 'Não autorizado.' }));
 }
 
 // ─── Middleware ───────────────────────────────────────────────────────────────
@@ -27,7 +28,7 @@ app.post('/api/login', async (req, res) => {
         let adminToken = null;
         if (driver.isOperator) {
             adminToken = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-            adminSessions.add(adminToken);
+            await db.addSession(adminToken);
         }
         res.json({ success: true, driver, adminToken });
     } else {
@@ -41,13 +42,13 @@ app.post('/api/admin/login', async (req, res) => {
     const admin = await db.authenticateAdmin(username, password);
     if (!admin) return res.status(401).json({ error: 'Usuário ou senha inválidos.' });
     const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    adminSessions.add(token);
+    await db.addSession(token);
     res.json({ success: true, token, name: admin.name });
 });
 
-app.post('/api/admin/logout', (req, res) => {
+app.post('/api/admin/logout', async (req, res) => {
     const token = req.headers['x-admin-token'];
-    if (token) adminSessions.delete(token);
+    if (token) await db.removeSession(token);
     res.json({ success: true });
 });
 
