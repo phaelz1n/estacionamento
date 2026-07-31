@@ -123,6 +123,18 @@ app.get('/api/parking', async (req, res) => {
     res.json(await db.getParkingState());
 });
 
+// ─── Cron: reset parking at midnight (Brasília) ───────────────────────────────
+app.post('/api/reset-parking', async (req, res) => {
+    const secret = process.env.CRON_SECRET;
+    const auth = req.headers['authorization'];
+    if (!secret || auth !== `Bearer ${secret}`) {
+        return res.status(401).json({ error: 'Não autorizado.' });
+    }
+    await db.resetParkingState();
+    await db.addLog({ action: 'parking_reset', target: 'all', triggeredBy: 'cron' });
+    res.json({ success: true, message: 'Estacionamento resetado com sucesso.' });
+});
+
 // ─── Vercel Serverless Export or Local Listen ────────────────────────────────
 if (process.env.VERCEL) {
     module.exports = app;

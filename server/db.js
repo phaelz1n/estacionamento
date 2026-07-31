@@ -136,11 +136,15 @@ async function vacateParkingPosition(position) {
     await fbDelete(`parkingState/${position}`);
 }
 
+async function resetParkingState() {
+    await fbPut('parkingState', {});
+}
+
 module.exports = {
     authenticateAdmin,
     getDrivers, addDriver, removeDriver, authenticateDriver,
     getClients, addClient, removeClient,
     getLines, addLine, removeLine,
     addLog, getLogs,
-    getParkingState, updateParkingPosition, vacateParkingPosition
+    getParkingState, updateParkingPosition, vacateParkingPosition, resetParkingState
 };
